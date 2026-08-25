@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
+const path = require("path");
 
 dotenv.config();
 
@@ -10,10 +11,11 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
+// Servir la página web desde la carpeta principal de USMC-WEB
+app.use(express.static(path.join(__dirname, "..")));
+
 app.post("/api/application", async (req, res) => {
-
     try {
-
         const {
             discord,
             samp,
@@ -48,12 +50,12 @@ app.post("/api/application", async (req, res) => {
             fields: [
                 {
                     name: "DISCORD USERNAME",
-                    value: discord,
+                    value: String(discord),
                     inline: true
                 },
                 {
                     name: "SAMP USERNAME",
-                    value: samp,
+                    value: String(samp),
                     inline: true
                 },
                 {
@@ -63,17 +65,17 @@ app.post("/api/application", async (req, res) => {
                 },
                 {
                     name: "DIVISION",
-                    value: division,
+                    value: String(division),
                     inline: true
                 },
                 {
                     name: "WHY DO YOU WANT TO JOIN?",
-                    value: reason,
+                    value: String(reason),
                     inline: false
                 },
                 {
                     name: "PREVIOUS ROLEPLAY EXPERIENCE",
-                    value: experience,
+                    value: String(experience),
                     inline: false
                 },
                 {
@@ -89,6 +91,15 @@ app.post("/api/application", async (req, res) => {
 
             timestamp: new Date().toISOString()
         };
+
+        if (!process.env.DISCORD_WEBHOOK_URL) {
+            console.error("DISCORD_WEBHOOK_URL is not configured.");
+
+            return res.status(500).json({
+                success: false,
+                message: "Discord webhook is not configured."
+            });
+        }
 
         const response = await fetch(
             process.env.DISCORD_WEBHOOK_URL,
@@ -107,7 +118,6 @@ app.post("/api/application", async (req, res) => {
         );
 
         if (!response.ok) {
-
             console.error(
                 "Discord error:",
                 await response.text()
@@ -119,25 +129,25 @@ app.post("/api/application", async (req, res) => {
             });
         }
 
-        res.json({
+        return res.json({
             success: true
         });
 
     } catch (error) {
+        console.error("Server error:", error);
 
-        console.error(error);
-
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: "Server error."
         });
     }
 });
 
+// Ruta principal
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "..", "index.html"));
+});
+
 app.listen(PORT, "0.0.0.0", () => {
-
-    console.log(
-        `USMC server running on port ${PORT}`
-    );
-
+    console.log(`USMC server running on port ${PORT}`);
 });
